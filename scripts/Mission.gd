@@ -3,6 +3,7 @@ class_name Mission
 
 signal objective_changed(text: String)
 signal completed(title: String, reward: int)
+signal stage_started(stage: int)
 signal finished_all
 
 var game: Node2D
@@ -73,6 +74,7 @@ func next() -> void:
 		4:
 			_spawn_targets(5)
 			objective_changed.emit("مهمة 5 / 5: العملية الأخيرة — اقضِ على 5 أعداء (0/5)")
+	stage_started.emit(stage)
 
 
 func _spawn_targets(count: int) -> void:

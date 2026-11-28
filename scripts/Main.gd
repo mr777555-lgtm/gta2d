@@ -12,6 +12,7 @@ var stats: Node
 var gangs: Node
 var phone: CanvasLayer
 var big_map: CanvasLayer
+var story: CanvasLayer
 var audio: Node
 var camera: Camera2D
 var cars: Array = []
@@ -66,8 +67,14 @@ func _ready() -> void:
 	add_child(stats)
 	stats.xp_changed.connect(hud.set_xp)
 
+	story = Story.new()
+	add_child(story)
+
 	mission = Mission.new()
 	add_child(mission)
+	mission.stage_started.connect(story.on_stage_started)
+	mission.finished_all.connect(story.show_ending)
+	story.choice_made.connect(_on_story_choice)
 	mission.start()
 
 	side_mission = SideMission.new()
@@ -506,6 +513,12 @@ func _on_mission_completed(title: String, reward: int) -> void:
 	hud.toast("✔ %s   +$%d" % [title, reward])
 
 
+func _on_story_choice(_stage: int, _choice: int, key: String) -> void:
+	if key != "":
+		hud.toast("قرارك: " + story.choice_label(key))
+	save_game()
+
+
 func save_game() -> void:
 	var remaining_packages: Array = []
 	for p in packages:
@@ -529,6 +542,7 @@ func save_game() -> void:
 		"safehouse_owned": safehouse_owned,
 		"safehouse_pos": [safehouse_pos.x, safehouse_pos.y],
 		"mission_stage": mission.stage,
+		"story": story.to_dict(),
 		"weapons": [],
 		"cars": []
 	}
@@ -611,7 +625,10 @@ func load_game() -> void:
 		elif p.index not in saved_packages:
 			p.queue_free()
 			packages.erase(p)
+	story.from_dict(data.get("story", {}))
+	story.suppress = true
 	mission.load_stage(clampi(int(data.get("mission_stage", 0)), 0, 4))
+	story.suppress = false
 	player.respawn()
 	player.global_position = saved_player_pos
 	camera.global_position = player.global_position
