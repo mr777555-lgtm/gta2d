@@ -13,6 +13,7 @@ var active := false
 var mode := ""
 var current_stage := -1
 var suppress := false
+var last_scene := {}
 var _last_key := ""
 
 var flags := {}
@@ -107,20 +108,26 @@ func _chapter_text(stage: int) -> String:
 
 
 func show_scene(speaker: String, text: String, choices: Array, stage: int, scene_mode: String) -> void:
+	last_scene = {"speaker": speaker, "text": text, "choices": choices.duplicate(), "stage": stage, "mode": scene_mode}
 	for b in choices_box.get_children():
 		b.queue_free()
-	speaker_label.text = speaker
-	body_label.text = text
+	speaker_label.text = game.l10n.t(speaker)
+	body_label.text = game.l10n.t(text)
 	current_stage = stage
 	mode = scene_mode
 	active = true
+	var arabic: bool = game.l10n.is_arabic()
+	speaker_label.text_direction = Control.TEXT_DIRECTION_RTL if arabic else Control.TEXT_DIRECTION_LTR
+	speaker_label.language = &"ar" if arabic else &"en"
+	body_label.text_direction = Control.TEXT_DIRECTION_RTL if arabic else Control.TEXT_DIRECTION_LTR
+	body_label.language = &"ar" if arabic else &"en"
 
 	if choices.is_empty():
-		var btn := _button("متابعة", -1)
+		var btn := _button(game.l10n.t("متابعة"), -1)
 		choices_box.add_child(btn)
 	else:
 		for i in choices.size():
-			choices_box.add_child(_button("%d — %s" % [i + 1, str(choices[i])], i))
+			choices_box.add_child(_button("%d — %s" % [i + 1, game.l10n.t(str(choices[i]))], i))
 
 	dim.show()
 	panel.show()
@@ -129,9 +136,22 @@ func show_scene(speaker: String, text: String, choices: Array, stage: int, scene
 		game.audio.play("ui", -6.0, 0.8)
 
 
+func refresh() -> void:
+	if not active or last_scene.is_empty():
+		return
+	show_scene(
+		str(last_scene.get("speaker", "")),
+		str(last_scene.get("text", "")),
+		last_scene.get("choices", []),
+		int(last_scene.get("stage", -1)),
+		str(last_scene.get("mode", "message"))
+	)
+
+
 func _button(text: String, index: int) -> Button:
 	var btn := Button.new()
 	btn.text = text
+	btn.text_direction = Control.TEXT_DIRECTION_RTL if game.l10n.is_arabic() else Control.TEXT_DIRECTION_LTR
 	btn.custom_minimum_size = Vector2(640, 38)
 	if game != null and game.hud != null:
 		btn.set("theme_override_fonts/font", game.hud.font)
@@ -230,18 +250,21 @@ func _close() -> void:
 
 
 func choice_label(key: String) -> String:
-	match key:
-		"trust_salem": return "ثقتك بسالم"
-		"greedy_start": return "طلب زيادة الفلوس"
-		"trust_leila": return "تعاونك مع ليلى"
-		"sell_info": return "بيع المعلومة"
-		"escape_smart": return "هروب ذكي"
-		"face_captain": return "مواجهة فتحي"
-		"drive_self": return "قيادتك بنفسك"
-		"call_taxi": return "استدعاء تاكسي"
-		"ending_hero": return "الأدلة للصحافة"
-		"ending_corrupt": return "الأدلة لفتحي"
-	return key
+	var labels := {
+		"trust_salem": "ثقتك بسالم",
+		"greedy_start": "طلب زيادة الفلوس",
+		"trust_leila": "تعاونك مع ليلى",
+		"sell_info": "بيع المعلومة",
+		"escape_smart": "هروب ذكي",
+		"face_captain": "مواجهة فتحي",
+		"drive_self": "قيادتك بنفسك",
+		"call_taxi": "استدعيت تاكسي",
+		"ending_hero": "الأدلة للصحافة",
+		"ending_corrupt": "الأدلة لفتحي"
+	}
+	if not labels.has(key):
+		return key
+	return game.l10n.t(str(labels[key]))
 
 
 func to_dict() -> Dictionary:

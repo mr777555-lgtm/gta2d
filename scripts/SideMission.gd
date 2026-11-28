@@ -1,7 +1,7 @@
 extends Node
 class_name SideMission
 
-signal state_changed(text: String)
+signal state_changed(text: String, args: Array)
 
 var game: Node2D
 var marker: Node2D
@@ -55,7 +55,7 @@ func _process(delta: float) -> void:
 				if cp_index == 0:
 					cp_index = 1
 					marker.target = game.city.random_road_point()
-					state_changed.emit("مهمة جانبية: أوصل الراكب للنقطة الزرقاء  %ds" % int(time_left))
+					state_changed.emit("مهمة جانبية: أوصل الراكب للنقطة الزرقاء  %ds", [int(time_left)])
 					game.audio.play("ui")
 				else:
 					finish("تاكسي", 700)
@@ -73,18 +73,18 @@ func start() -> void:
 		"deliver":
 			time_left = 60.0
 			marker.target = game.city.random_sidewalk_point()
-			state_changed.emit("مهمة جانبية: أوصل الطلب للنقطة الزرقاء  %ds" % int(time_left))
+			state_changed.emit("مهمة جانبية: أوصل الطلب للنقطة الزرقاء  %ds", [int(time_left)])
 		"race":
 			time_left = 45.0
 			for _i in 2:
 				checkpoints.append(game.city.random_road_point())
 			marker.target = checkpoints[0]
-			state_changed.emit("مهمة جانبية: سباق — مرّ على نقطتين بالعربية  %ds" % int(time_left))
+			state_changed.emit("مهمة جانبية: سباق — مرّ على نقطتين بالعربية  %ds", [int(time_left)])
 		"taxi":
 			time_left = 70.0
 			cp_index = 0
 			marker.target = game.city.random_sidewalk_point()
-			state_changed.emit("مهمة جانبية: التقط الراكب بالتاكسي  %ds" % int(time_left))
+			state_changed.emit("مهمة جانبية: التقط الراكب بالتاكسي  %ds", [int(time_left)])
 		"kill":
 			time_left = 55.0
 			marker.active = false
@@ -95,7 +95,7 @@ func start() -> void:
 				game.add_child(ped)
 				targets.append(ped)
 				ped.died.connect(_on_target_died)
-			state_changed.emit("مهمة جانبية: اقضِ على 2 من الأعداء  %ds" % int(time_left))
+			state_changed.emit("مهمة جانبية: اقضِ على 2 من الأعداء  %ds", [int(time_left)])
 	game.audio.play("mission", -8.0)
 
 
@@ -104,7 +104,7 @@ func _on_target_died(ped: Node2D) -> void:
 		return
 	kills += 1
 	targets.erase(ped)
-	state_changed.emit("مهمة جانبية: اقضِ على 2 من الأعداء (%d/2)" % kills)
+	state_changed.emit("مهمة جانبية: اقضِ على 2 من الأعداء (%d/2)", [kills])
 	if kills >= 2:
 		finish("مطاردة جانبية", 550)
 
@@ -115,8 +115,8 @@ func finish(title: String, reward: int) -> void:
 	cooldown = 28.0
 	game.player.add_money(reward)
 	game.audio.play("mission", -6.0)
-	game.hud.toast("✔ %s  +$%d" % [title, reward])
-	state_changed.emit("")
+	game.hud.toast("✔ %s  +$%d" % [game.l10n.t(title), reward])
+	state_changed.emit("", [])
 	game.on_mission_done()
 
 
@@ -128,5 +128,5 @@ func fail() -> void:
 		if is_instance_valid(t):
 			t.queue_free()
 	targets.clear()
-	state_changed.emit("")
-	game.hud.toast("فشلت المهمة الجانبية")
+	state_changed.emit("", [])
+	game.hud.toast(game.l10n.t("فشلت المهمة الجانبية"))

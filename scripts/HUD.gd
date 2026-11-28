@@ -22,6 +22,13 @@ var minimap: Control
 var crosshair: Control
 var weather_fx: Control
 var damage_fx: Control
+var hint_label: Label
+var shown_level := 1
+var last_mission_text := ""
+var last_mission_args: Array = []
+var last_side_text := ""
+var last_side_args: Array = []
+var last_prompt_text := ""
 var time := 0.0
 
 
@@ -131,7 +138,7 @@ func _ready() -> void:
 	var vb := VBoxContainer.new()
 	panel.add_child(vb)
 
-	health_label = _mk_label("صحة: 100", 18)
+	health_label = _mk_label(game.l10n.t("صحة: 100"), 18)
 	vb.add_child(health_label)
 	health_bar = _mk_bar(Color(0.85, 0.25, 0.25))
 	vb.add_child(health_bar)
@@ -139,13 +146,13 @@ func _ready() -> void:
 	vb.add_child(armor_bar)
 	stamina_bar = _mk_bar(Color(0.35, 0.80, 0.40))
 	vb.add_child(stamina_bar)
-	level_label = _mk_label("المستوى: 1", 16)
+	level_label = _mk_label(game.l10n.t("المستوى: 1"), 16)
 	vb.add_child(level_label)
 	xp_bar = _mk_bar(Color(0.75, 0.45, 0.95))
 	vb.add_child(xp_bar)
-	money_label = _mk_label("فلوس: $500", 16)
+	money_label = _mk_label(game.l10n.t("فلوس: $500"), 16)
 	vb.add_child(money_label)
-	wanted_label = _mk_label("مطلوب: ☆☆☆☆☆", 16)
+	wanted_label = _mk_label(game.l10n.t("مطلوب: ☆☆☆☆☆"), 16)
 	vb.add_child(wanted_label)
 
 	mission_label = _mk_label("", 21)
@@ -191,14 +198,14 @@ func _ready() -> void:
 	weapon_label.offset_right = 420
 	add_child(weapon_label)
 
-	var hint := _mk_label("WASD حركة/قيادة | Mouse تصويب | E سيارة/محل | Shift جري | Space فرامل | 1-6 أسلحة | R تعبئة | P هاتف | Tab خريطة | Q راديو | K حفظ | L تحميل | M موسيقى", 12)
-	hint.anchor_top = 1.0
-	hint.anchor_bottom = 1.0
-	hint.offset_top = -20
-	hint.offset_bottom = -4
-	hint.offset_left = 16
-	hint.offset_right = 960
-	add_child(hint)
+	hint_label = _mk_label(game.l10n.t("WASD حركة/قيادة | Mouse تصويب | E سيارة/محل | Shift جري | Space فرامل | 1-6 أسلحة | R تعبئة | P هاتف | Tab خريطة | Q راديو | K حفظ | L تحميل | M موسيقى"), 12)
+	hint_label.anchor_top = 1.0
+	hint_label.anchor_bottom = 1.0
+	hint_label.offset_top = -20
+	hint_label.offset_bottom = -4
+	hint_label.offset_left = 16
+	hint_label.offset_right = 960
+	add_child(hint_label)
 
 	speed_label = _mk_label("", 16)
 	speed_label.anchor_top = 1.0
@@ -241,8 +248,12 @@ func _ready() -> void:
 func _mk_label(text: String, size: int) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.text_direction = Control.TEXT_DIRECTION_RTL
-	label.language = &"ar"
+	if game != null and game.l10n != null and not game.l10n.is_arabic():
+		label.text_direction = Control.TEXT_DIRECTION_LTR
+		label.language = &"en"
+	else:
+		label.text_direction = Control.TEXT_DIRECTION_RTL
+		label.language = &"ar"
 	label.set("theme_override_fonts/font", font)
 	label.set("theme_override_font_sizes/font_size", size)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -268,20 +279,20 @@ func _process(delta: float) -> void:
 	if game == null or game.player == null:
 		return
 	var p: Node2D = game.player
-	health_label.text = "صحة: %d   درع: %d" % [p.health, p.armor]
+	health_label.text = game.l10n.t("صحة: %d   درع: %d", [p.health, p.armor])
 	health_bar.value = p.health
 	armor_bar.value = p.armor
 	stamina_bar.value = p.stamina
-	money_label.text = "فلوس: $%d" % p.money
+	money_label.text = game.l10n.t("فلوس: $%d", [p.money])
 	var stars := ""
 	for i in 5:
 		stars += "★" if i < p.wanted else "☆"
-	wanted_label.text = "مطلوب: " + stars
+	wanted_label.text = game.l10n.t("مطلوب: ") + stars
 	var w: Dictionary = p.weapons[p.weapon_index]
 	var reserve := "∞" if w["reserve"] == -1 else str(w["reserve"])
-	weapon_label.text = "%s   %d / %s   [%d/4]" % [w["name"], w["ammo"], reserve, p.weapon_index + 1]
+	weapon_label.text = "%s   %d / %s   [%d/4]" % [game.l10n.t(str(w["name"])), w["ammo"], reserve, p.weapon_index + 1]
 	if p.in_car != null and is_instance_valid(p.in_car):
-		speed_label.text = "سرعة: %d km/h" % int(absf(p.in_car.speed) * 0.6)
+		speed_label.text = game.l10n.t("سرعة: %d km/h", [int(absf(p.in_car.speed) * 0.6)])
 	else:
 		speed_label.text = ""
 	crosshair.position = get_viewport().get_mouse_position() - Vector2(20, 20)
@@ -297,19 +308,44 @@ func toast(text: String) -> void:
 		toast_label.hide()
 
 
-func show_mission(text: String) -> void:
-	mission_label.text = text
+func show_mission(text: String, args: Array = []) -> void:
+	last_mission_text = text
+	last_mission_args = args
+	mission_label.text = game.l10n.t(text, args)
 
 
-func set_side(text: String) -> void:
-	side_label.text = text
+func set_side(text: String, args: Array = []) -> void:
+	last_side_text = text
+	last_side_args = args
+	side_label.text = game.l10n.t(text, args)
 
 
 func set_prompt(text: String) -> void:
-	prompt_label.text = text
+	last_prompt_text = text
+	prompt_label.text = game.l10n.t(text)
 
 
 func set_xp(level: int, xp: int, needed: int) -> void:
-	level_label.text = "المستوى: %d" % level
+	shown_level = level
+	level_label.text = game.l10n.t("المستوى: %d", [level])
 	xp_bar.max_value = maxi(1, needed)
 	xp_bar.value = xp
+
+
+func apply_language(_lang: String = "") -> void:
+	if game == null or game.l10n == null:
+		return
+	var arabic: bool = game.l10n.is_arabic()
+	for label in [health_label, level_label, money_label, wanted_label, mission_label, side_label, prompt_label, weapon_label, speed_label, hint_label]:
+		if label == null:
+			continue
+		label.text_direction = Control.TEXT_DIRECTION_RTL if arabic else Control.TEXT_DIRECTION_LTR
+		label.language = &"ar" if arabic else &"en"
+	health_label.text = game.l10n.t("صحة: 100")
+	level_label.text = game.l10n.t("المستوى: %d", [shown_level])
+	money_label.text = game.l10n.t("فلوس: $500")
+	wanted_label.text = game.l10n.t("مطلوب: ☆☆☆☆☆")
+	hint_label.text = game.l10n.t("WASD حركة/قيادة | Mouse تصويب | E سيارة/محل | Shift جري | Space فرامل | 1-6 أسلحة | R تعبئة | P هاتف | Tab خريطة | Q راديو | K حفظ | L تحميل | M موسيقى")
+	mission_label.text = game.l10n.t(last_mission_text, last_mission_args)
+	side_label.text = game.l10n.t(last_side_text, last_side_args)
+	prompt_label.text = game.l10n.t(last_prompt_text)

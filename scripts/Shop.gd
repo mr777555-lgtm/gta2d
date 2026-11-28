@@ -29,7 +29,7 @@ func _ready() -> void:
 	add_child(col)
 
 	label_node = Label.new()
-	label_node.text = shop_label
+	label_node.text = game.l10n.t(shop_label)
 	if game.hud != null and game.hud.font != null:
 		label_node.set("theme_override_fonts/font", game.hud.font)
 	label_node.set("theme_override_font_sizes/font_size", 15)
@@ -39,12 +39,13 @@ func _ready() -> void:
 	label_node.size = Vector2(180, 26)
 	label_node.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(label_node)
+	game.l10n.changed.connect(apply_language)
 
 
 func _on_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player"):
 		body.near_shop = self
-		game.hud.set_prompt("اضغط E: %s  ($%d)" % [shop_label, price])
+		game.hud.set_prompt(game.l10n.t("اضغط E: %s  ($%d)", [game.l10n.t(shop_label), price]))
 
 
 func _on_body_exited(body: Node2D) -> void:
@@ -75,7 +76,7 @@ func _draw() -> void:
 
 func interact(player: Node2D) -> void:
 	if player.money < price:
-		game.hud.toast("فلوسك مش كفاية!")
+		game.hud.toast(game.l10n.t("فلوسك مش كفاية!"))
 		game.audio.play("ui", 0.0, 0.7)
 		return
 	player.add_money(-price)
@@ -89,19 +90,26 @@ func interact(player: Node2D) -> void:
 			game.buy_safehouse(global_position)
 		"pizza":
 			player.heal(100)
-			game.hud.toast("أكلت وجبة — صحة كاملة")
+			game.hud.toast(game.l10n.t("أكلت وجبة — صحة كاملة"))
 		"gym":
 			player.max_health += 20
 			player.max_stamina += 20
 			player.heal(20)
 			player.stamina = player.max_stamina
-			game.hud.toast("الجيم: صحة وطاقة قصوى +20")
+			game.hud.toast(game.l10n.t("الجيم: صحة وطاقة قصوى +20"))
 		"garage":
 			if player.in_car != null and is_instance_valid(player.in_car):
 				player.in_car.health = 100
-				game.hud.toast("اتصلحت العربيّة")
+				game.hud.toast(game.l10n.t("اتصلحت العربيّة"))
 			else:
-				game.hud.toast("ادخل عربية أولاً")
+				game.hud.toast(game.l10n.t("ادخل عربية أولاً"))
 		"business":
 			game.buy_business(shop_label)
 	game.save_game()
+
+
+func apply_language(_lang: String = "") -> void:
+	if game == null or game.l10n == null or label_node == null:
+		return
+	label_node.text = game.l10n.t(shop_label)
+	label_node.text_direction = Control.TEXT_DIRECTION_RTL if game.l10n.is_arabic() else Control.TEXT_DIRECTION_LTR

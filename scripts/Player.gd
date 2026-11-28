@@ -130,6 +130,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				game.phone.toggle()
 			KEY_H:
 				game.audio.play("ui", -6.0, 0.6)
+			KEY_G:
+				game.l10n.toggle()
 
 
 func _check_cheats() -> void:
@@ -141,14 +143,14 @@ func _check_cheats() -> void:
 		health = max_health
 		armor = 100
 		stamina = max_stamina
-		game.hud.toast("CHEAT: صحة كاملة")
+		game.hud.toast(game.l10n.t("CHEAT: صحة كاملة"))
 		cheat_buffer = ""
 	elif cheat_buffer.ends_with("wanted"):
 		set_wanted(5)
 		cheat_buffer = ""
 	elif cheat_buffer.ends_with("god"):
 		godmode = not godmode
-		game.hud.toast("CHEAT: وضع الإله " + ("مفعل" if godmode else "مغلق"))
+		game.hud.toast(game.l10n.t("CHEAT: وضع الإله ") + game.l10n.t("مفعل" if godmode else "مغلق"))
 		cheat_buffer = ""
 	elif cheat_buffer.ends_with("cars"):
 		game.spawn_cheat_car(global_position)
@@ -167,7 +169,7 @@ func switch_weapon(index: int) -> void:
 	if index < 0 or index >= weapons.size():
 		return
 	if index == 3 and not rifle_unlocked:
-		game.hud.toast("القناص مقفول — اشترِه من محل الأسلحة")
+		game.hud.toast(game.l10n.t("القناص مقفول — اشترِه من محل الأسلحة"))
 		game.audio.play("ui", 0.0, 0.7)
 		return
 	weapon_index = index
@@ -328,7 +330,7 @@ func add_ammo(amount: int) -> void:
 
 func unlock_rifle() -> void:
 	rifle_unlocked = true
-	game.hud.toast("انفتح القناص! اضغط 4")
+	game.hud.toast(game.l10n.t("انفتح القناص! اضغط 4"))
 
 
 func set_wanted(value: int) -> void:

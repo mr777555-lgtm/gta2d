@@ -45,7 +45,7 @@ class MapCanvas extends Control:
 		if game.player != null:
 			draw_circle(offs + game.player.global_position * scale_map, 7, Color(0.2, 0.75, 1.0))
 		if game.hud != null and game.hud.font != null:
-			draw_string(game.hud.font, Vector2(24, 36), "الخريطة — اضغط Tab للإغلاق", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 1, 1, 0.9))
+			draw_string(game.hud.font, Vector2(24, 36), game.l10n.t("الخريطة — اضغط Tab للإغلاق"), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 1, 1, 0.9))
 
 
 func _ready() -> void:
@@ -56,6 +56,12 @@ func _ready() -> void:
 	canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(canvas)
 	canvas.hide()
+	game.l10n.changed.connect(_on_language_changed)
+
+
+func _on_language_changed(_lang: String) -> void:
+	if canvas != null:
+		canvas.queue_redraw()
 
 
 func toggle() -> void:

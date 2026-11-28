@@ -13,6 +13,7 @@ var gangs: Node
 var phone: CanvasLayer
 var big_map: CanvasLayer
 var story: CanvasLayer
+var l10n: Node
 var audio: Node
 var camera: Camera2D
 var cars: Array = []
@@ -57,8 +58,13 @@ func _ready() -> void:
 	camera.limit_bottom = int(city.get_world_size())
 	add_child(camera)
 
+	l10n = L10n.new()
+	add_child(l10n)
+
 	hud = HUD.new()
 	add_child(hud)
+	l10n.changed.connect(hud.apply_language)
+	l10n.changed.connect(_on_language_changed)
 
 	audio = GameAudio.new()
 	add_child(audio)
@@ -96,12 +102,17 @@ func _ready() -> void:
 	mission.completed.connect(_on_mission_completed)
 	mission.objective_changed.connect(hud.show_mission)
 	side_mission.state_changed.connect(hud.set_side)
-	hud.toast("P الهاتف · Tab الخريطة · Q راديو · K حفظ · L تحميل")
+	hud.toast(l10n.t("P الهاتف · Tab الخريطة · Q راديو · K حفظ · L تحميل"))
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB:
 		big_map.toggle()
+
+
+func _on_language_changed(_lang: String) -> void:
+	if story != null and story.active:
+		story.refresh()
 
 
 func _add_shops() -> void:
@@ -220,7 +231,7 @@ func _process(delta: float) -> void:
 		raining = not raining
 		weather_timer = 30.0 if raining else 75.0
 		if raining:
-			hud.toast("المطر نزل ... خلي بالك من الطريق")
+			hud.toast(l10n.t("المطر نزل ... خلي بالك من الطريق"))
 
 	pickup_timer -= delta
 	if pickup_timer <= 0.0:
@@ -242,7 +253,7 @@ func _process(delta: float) -> void:
 		if income_timer <= 0.0:
 			income_timer = 60.0
 			player.add_money(income)
-			hud.toast("+%d$ دخل ثابت" % income)
+			hud.toast(l10n.t("+%d$ دخل ثابت", [income]))
 
 
 func _spawn_pickup() -> void:
@@ -347,19 +358,19 @@ func on_package_collected(item: Node2D) -> void:
 	player.add_money(500)
 	stats.add_package()
 	audio.play("cash", -5.0)
-	hud.toast("طلب مخفي! +500$  (%d/8)" % stats.packages)
+	hud.toast(l10n.t("طلب مخفي! +500$  (%d/8)", [stats.packages]))
 	item.queue_free()
 
 
 func on_stunt(car: Node2D) -> void:
 	stats.add_stunt()
 	show_damage(car.global_position, "STUNT +25 XP", Color(1.0, 0.85, 0.2))
-	hud.toast("قفزة ناجحة!")
+	hud.toast(l10n.t("قفزة ناجحة!"))
 
 
 func buy_business(label: String) -> void:
 	businesses.append(label)
-	hud.toast("اشتريت %s — +$100/دقيقة" % label)
+	hud.toast(l10n.t("اشتريت %s — +$100/دقيقة", [l10n.t(label)]))
 
 
 func spawn_cheat_car(pos: Vector2) -> void:
@@ -378,7 +389,7 @@ func phone_action(action: String) -> void:
 			if not side_mission.active:
 				side_mission.start()
 			else:
-				hud.toast("في مهمة جانبية شغالة بالفعل")
+				hud.toast(l10n.t("في مهمة جانبية شغالة بالفعل"))
 		"taxi":
 			var car := Car.new()
 			car.setup(false, "taxi")
@@ -386,40 +397,42 @@ func phone_action(action: String) -> void:
 			add_child(car)
 			car.died.connect(_on_car_destroyed)
 			cars.append(car)
-			hud.toast("تاكسي جاي")
+			hud.toast(l10n.t("تاكسي جاي"))
 		"bribe":
 			if player.wanted <= 0:
-				hud.toast("مش مطلوب")
+				hud.toast(l10n.t("مش مطلوب"))
 			elif player.money < 600:
-				hud.toast("فلوسك مش كفاية")
+				hud.toast(l10n.t("فلوسك مش كفاية"))
 			else:
 				player.add_money(-600)
 				player.set_wanted(0)
-				hud.toast("اترشيت — النجوم راحت")
+				hud.toast(l10n.t("اترشيت — النجوم راحت"))
 		"heal":
 			if player.money < 150:
-				hud.toast("فلوسك مش كفاية")
+				hud.toast(l10n.t("فلوسك مش كفاية"))
 			else:
 				player.add_money(-150)
 				player.heal(100)
 		"ammo":
 			if player.money < 400:
-				hud.toast("فلوسك مش كفاية")
+				hud.toast(l10n.t("فلوسك مش كفاية"))
 			else:
 				player.add_money(-400)
 				player.add_ammo(60)
 		"radio":
 			audio.next_station()
-			hud.toast("الراديو: " + audio.radio_name())
+			hud.toast(l10n.t("الراديو: ") + l10n.t(audio.radio_name()))
 		"stats":
-			hud.toast("مستوى %d | XP %d | قتلى %d | مهمات %d | أحياء %d/%d | طرود %d/8" % [
+			hud.toast(l10n.t("مستوى %d | XP %d | قتلى %d | مهمات %d | أحياء %d/%d | طرود %d/8", [
 				stats.level, stats.xp, stats.kills, stats.missions,
 				gangs.controlled_count(), gangs.zones.size(), stats.packages
-			])
+			]))
 		"save":
 			save_game()
 		"load":
 			load_game()
+		"lang":
+			l10n.toggle()
 		"close":
 			pass
 	audio.play("ui", -6.0)
@@ -434,14 +447,14 @@ func respawn_point() -> Vector2:
 func on_arrest() -> void:
 	if player.respawning:
 		return
-	hud.toast("اتقبض عليك! خسرت فلوسك")
+	hud.toast(l10n.t("اتقبض عليك! خسرت فلوسك"))
 	player.die()
 
 
 func on_player_died() -> void:
 	player.add_money(-500)
 	player.set_wanted(0)
-	hud.toast("انطر ... هترجع بعد ثانيتين")
+	hud.toast(l10n.t("انطر ... هترجع بعد ثانيتين"))
 	audio.play("explode", -10.0, 0.6)
 	await get_tree().create_timer(2.0).timeout
 	if is_instance_valid(player):
@@ -476,7 +489,7 @@ func buy_car(pos: Vector2) -> void:
 	add_child(car)
 	car.died.connect(_on_car_destroyed)
 	cars.append(car)
-	hud.toast("اشتريت عربية جديدة! اضغط E")
+	hud.toast(l10n.t("اشتريت عربية جديدة! اضغط E"))
 	save_game()
 
 
@@ -486,14 +499,14 @@ func buy_ammo(p: Node2D) -> void:
 			w["reserve"] += 90
 	if not p.rifle_unlocked:
 		p.unlock_rifle()
-	hud.toast("اشتريت ذخيرة +90 لكل سلاح")
+	hud.toast(l10n.t("اشتريت ذخيرة +90 لكل سلاح"))
 	save_game()
 
 
 func buy_safehouse(pos: Vector2) -> void:
 	safehouse_owned = true
 	safehouse_pos = pos
-	hud.toast("اشتريت بيت آمن! هترجع فيه وبيجيب إيجار")
+	hud.toast(l10n.t("اشتريت بيت آمن! هترجع فيه وبيجيب إيجار"))
 	save_game()
 
 
@@ -510,12 +523,12 @@ func _on_car_destroyed(car: Node2D) -> void:
 
 
 func _on_mission_completed(title: String, reward: int) -> void:
-	hud.toast("✔ %s   +$%d" % [title, reward])
+	hud.toast("✔ %s   +$%d" % [l10n.t(title), reward])
 
 
 func _on_story_choice(_stage: int, _choice: int, key: String) -> void:
 	if key != "":
-		hud.toast("قرارك: " + story.choice_label(key))
+		hud.toast(l10n.t("قرارك: ") + story.choice_label(key))
 	save_game()
 
 
@@ -525,7 +538,8 @@ func save_game() -> void:
 		if is_instance_valid(p):
 			remaining_packages.append(p.index)
 	var data := {
-		"version": 2,
+		"version": 3,
+		"lang": l10n.lang,
 		"money": player.money,
 		"max_health": player.max_health,
 		"max_stamina": player.max_stamina,
@@ -557,7 +571,7 @@ func save_game() -> void:
 			})
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file == null:
-		hud.toast("مش قادر أحفظ!")
+		hud.toast(l10n.t("مش قادر أحفظ!"))
 		return
 	file.store_string(JSON.stringify(data))
 	file.close()
@@ -565,7 +579,7 @@ func save_game() -> void:
 
 func load_game() -> void:
 	if not FileAccess.file_exists(SAVE_PATH):
-		hud.toast("ملف الحفظ مش موجود")
+		hud.toast(l10n.t("ملف الحفظ مش موجود"))
 		return
 	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
 	if file == null:
@@ -573,9 +587,10 @@ func load_game() -> void:
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	file.close()
 	if typeof(parsed) != TYPE_DICTIONARY:
-		hud.toast("الحفظ تالف")
+		hud.toast(l10n.t("الحفظ تالف"))
 		return
 	var data: Dictionary = parsed
+	l10n.set_lang(str(data.get("lang", "ar")))
 	player.money = int(data.get("money", 500))
 	player.max_health = int(data.get("max_health", 100))
 	player.max_stamina = int(data.get("max_stamina", 100))
@@ -632,7 +647,7 @@ func load_game() -> void:
 	player.respawn()
 	player.global_position = saved_player_pos
 	camera.global_position = player.global_position
-	hud.toast("تم تحميل اللعبة")
+	hud.toast(l10n.t("تم تحميل اللعبة"))
 
 
 func _to_vec2(arr: Array) -> Vector2:

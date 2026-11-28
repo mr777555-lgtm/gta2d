@@ -35,13 +35,13 @@ func _on_body_entered(body: Node2D) -> void:
 			game.hud.toast("+$%d" % amount)
 		"health":
 			body.heal(amount)
-			game.hud.toast("+صحة %d" % amount)
+			game.hud.toast(game.l10n.t("+صحة %d", [amount]))
 		"armor":
 			body.add_armor(amount)
-			game.hud.toast("+درع %d" % amount)
+			game.hud.toast(game.l10n.t("+درع %d", [amount]))
 		"ammo":
 			body.add_ammo(amount)
-			game.hud.toast("+ذخيرة %d" % amount)
+			game.hud.toast(game.l10n.t("+ذخيرة %d", [amount]))
 	game.audio.play_at("pickup", global_position, -4.0)
 	game.on_pickup_collected(self)
 	queue_free()

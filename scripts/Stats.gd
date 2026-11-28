@@ -38,7 +38,7 @@ func add_xp(amount: int) -> void:
 		p.max_health += 10
 		p.max_stamina += 8
 		p.heal(10)
-		game.hud.toast("Level %d! صحة وطاقة أكتر" % level)
+		game.hud.toast(game.l10n.t("Level %d! صحة وطاقة أكتر", [level]))
 		game.audio.play("mission", -10.0, 1.2)
 	_emit()
 
@@ -48,7 +48,7 @@ func unlock(key: String, title: String) -> void:
 		return
 	achievements[key] = true
 	achievement_unlocked.emit(title)
-	game.hud.toast("🏆 " + title)
+	game.hud.toast("🏆 " + game.l10n.t(title))
 	game.audio.play("mission", -4.0)
 	add_xp(50)
 

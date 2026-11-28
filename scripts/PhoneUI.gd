@@ -3,7 +3,9 @@ class_name PhoneUI
 
 var game: Node
 var panel: PanelContainer
+var title_label: Label
 var open := false
+var buttons: Array = []
 
 
 func _ready() -> void:
@@ -20,13 +22,13 @@ func _ready() -> void:
 	add_child(panel)
 	var vb := VBoxContainer.new()
 	panel.add_child(vb)
-	var title := Label.new()
-	title.text = "الهاتف — P للإغلاق"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_label = Label.new()
+	title_label.text = game.l10n.t("الهاتف — P للإغلاق")
+	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if game.hud != null:
-		title.set("theme_override_fonts/font", game.hud.font)
-	title.set("theme_override_font_sizes/font_size", 18)
-	vb.add_child(title)
+		title_label.set("theme_override_fonts/font", game.hud.font)
+	title_label.set("theme_override_font_sizes/font_size", 18)
+	vb.add_child(title_label)
 	_add_button(vb, "مهمة جانبية", "side")
 	_add_button(vb, "استدعاء تاكسي", "taxi")
 	_add_button(vb, "رشوة الشرطة ($600)", "bribe")
@@ -36,13 +38,16 @@ func _ready() -> void:
 	_add_button(vb, "إحصائياتي وإنجازاتي", "stats")
 	_add_button(vb, "حفظ الآن", "save")
 	_add_button(vb, "تحميل", "load")
+	_add_button(vb, "العربية / English", "lang")
 	_add_button(vb, "إغلاق", "close")
+	game.l10n.changed.connect(apply_language)
 	panel.hide()
 
 
 func _add_button(parent: Node, text: String, action: String) -> void:
 	var btn := Button.new()
-	btn.text = text
+	btn.text = game.l10n.t(text)
+	buttons.append({"button": btn, "text": text})
 	if game.hud != null:
 		btn.set("theme_override_fonts/font", game.hud.font)
 	btn.set("theme_override_font_sizes/font_size", 16)
@@ -62,3 +67,14 @@ func toggle() -> void:
 	panel.visible = open
 	if game.player != null:
 		game.player.phone_open = open
+
+
+func apply_language(_lang: String = "") -> void:
+	if game == null or game.l10n == null:
+		return
+	title_label.text = game.l10n.t("الهاتف — P للإغلاق")
+	var arabic: bool = game.l10n.is_arabic()
+	for entry in buttons:
+		var btn: Button = entry["button"]
+		btn.text = game.l10n.t(str(entry["text"]))
+		btn.text_direction = Control.TEXT_DIRECTION_RTL if arabic else Control.TEXT_DIRECTION_LTR

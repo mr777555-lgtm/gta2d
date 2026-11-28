@@ -57,7 +57,7 @@ func _on_member_died(_ped: Node2D, zone: Dictionary) -> void:
 	zone["kills"] += 1
 	if zone["kills"] >= 3:
 		zone["control"] = "player"
-		game.hud.toast("سيطرت على %s! +$50/دقيقة" % zone["name"])
+		game.hud.toast(game.l10n.t("سيطرت على %s! +$50/دقيقة", [game.l10n.t(str(zone["name"]))]))
 		game.stats.unlock("territory", "سيطرة على حي")
 		game.save_game()
 
