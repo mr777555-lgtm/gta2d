@@ -1,4 +1,4 @@
 # robots.txt — الاختيار التقني (Technical Selection)
 User-agent: *
 Allow: /
-Sitemap: https://technical-selection.pages.dev/sitemap.xml
+Sitemap: https://technical-selection.m-r77755514.workers.dev/sitemap.xml

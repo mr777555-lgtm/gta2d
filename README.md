@@ -1,14 +1,13 @@
 # موقع الاختيار التقني — Technical Selection Website
 
-موقع ثابت يُنشر مجانًا على Cloudflare Pages من هذا المستودع الخاص.
+موقع ثابت يُنشر مجانًا على Cloudflare Workers من هذا المستودع.
 
-## إعدادات Cloudflare Pages
+## إعدادات Cloudflare Workers Builds
 - Project name: `technical-selection`
 - Production branch: `main`
-- Framework preset: `None`
 - Build command: `python3 build.py`
-- Build output directory: `dist`
-- Root directory: اتركه فارغًا
+- Deploy command: `npx wrangler deploy`
+- إعدادات الأصول الثابتة في `wrangler.toml` (المجلد `dist`)
 
 الصور محفوظة نصيًا في `assets-b64/` لأن أداة الدفع الحالية نصية، وسكربت `build.py` يفكّها إلى `dist/assets/` وقت النشر. لا تحذف هذا المجلد.
 

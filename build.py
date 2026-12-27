@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build dist/ for Cloudflare Pages: copy text files, decode text-stored images."""
+"""Build dist/ for Cloudflare Workers static assets: copy text files, decode text-stored images."""
 import base64, pathlib, shutil
 root = pathlib.Path(__file__).resolve().parent
 dist = root / "dist"
