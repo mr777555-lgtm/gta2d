@@ -568,3 +568,7 @@ body.has-cart .wa-float{bottom:calc(96px + max(env(safe-area-inset-bottom,0px),v
 
 .sr-only-name{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .clear-cart-btn{width:100%;margin-top:10px;border-radius:15px}
+
+/* حماية الصور من الحفظ العادي: لا قائمة لمس مطوّل، لا تحديد، لا سحب، والنقر يمر للبطاقة */
+img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.ph-btn,.hero-img,.logo-plate,.brand-logo-btn{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}

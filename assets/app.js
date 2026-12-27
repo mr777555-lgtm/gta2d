@@ -413,3 +413,28 @@ Array.prototype.forEach.call(document.querySelectorAll('[data-privacy-link]'),fu
 });
 if(location.hash==='#privacy'){var ps=document.getElementById('privacy');if(ps)ps.hidden=false;}
 })();
+
+/* حماية الصور من الحفظ العادي بالزر الأيمن والسحب واللمس المطوّل */
+(function(){
+'use strict';
+function protectImg(img){img.setAttribute('draggable','false');}
+Array.prototype.forEach.call(document.querySelectorAll('img'),protectImg);
+if(window.MutationObserver){
+  new MutationObserver(function(muts){
+    muts.forEach(function(m){
+      Array.prototype.forEach.call(m.addedNodes,function(n){
+        if(n.nodeType!==1)return;
+        if(n.tagName==='IMG')protectImg(n);
+        if(n.querySelectorAll)Array.prototype.forEach.call(n.querySelectorAll('img'),protectImg);
+      });
+    });
+  }).observe(document.documentElement,{childList:true,subtree:true});
+}
+function onImage(e){
+  var t=e.target;
+  return t&&t.closest&&t.closest('img,.ph-btn,.hero-img,.logo-plate,.brand-logo-btn');
+}
+document.addEventListener('contextmenu',function(e){if(onImage(e))e.preventDefault();});
+document.addEventListener('dragstart',function(e){if(onImage(e))e.preventDefault();});
+document.addEventListener('selectstart',function(e){if(onImage(e))e.preventDefault();});
+})();
